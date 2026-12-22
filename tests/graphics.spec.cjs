@@ -68,7 +68,7 @@ let browser;
     }
   }
 
-  for (const width of [320, 390, 520, 521, 560, 768, 900, 901, 1024, 1440, 1920]) {
+  for (const width of [320, 390, 520, 521, 560, 768, 900, 901, 1024, 1100, 1101, 1280, 1281, 1440, 1920]) {
     await page.setViewportSize({width, height: 900});
     for (const route of [...webCases, ...routes.slice(1)]) {
       await page.goto(`${baseURL}/${route}`, {waitUntil: 'domcontentloaded'});
@@ -83,6 +83,17 @@ let browser;
       assert.ok(backBox.x + backBox.width < coverBox.x, `${label}: cover clears back button`);
       assert.ok(coverBox.x + coverBox.width <= actionsBox.x, `${label}: cover clears right actions`);
       assert.equal(backBox.y, actionsBox.y, `${label}: actions and back align`);
+      assert.equal(coverBox.y, backBox.y, `${label}: cover aligns with back button`);
+      const headingBox = await header.locator('h1').boundingBox();
+      const isWebCase = webCases.includes(route);
+      if (width > (isWebCase ? 520 : 900)) {
+        assert.equal(headingBox.y, backBox.y, `${label}: heading aligns with back button`);
+      } else {
+        assert.ok(headingBox.y >= coverBox.y + coverBox.height, `${label}: heading follows the cover`);
+      }
+      if (isWebCase && width > 900) {
+        assert.equal((await header.locator('.case-intro').boundingBox()).y, backBox.y, `${label}: intro aligns with back button`);
+      }
       const heading = await header.locator('h1').evaluate(el => {
         const range = document.createRange();
         range.selectNodeContents(el);
