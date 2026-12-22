@@ -6,6 +6,7 @@
   const projectName = document.body.dataset.projectName || 'Fluento';
   const mobile = window.matchMedia('(max-width: 900px)');
   const updateLayout = () => {
+    if (!gallery || !galleryContent || !layout) return;
     if (mobile.matches) {
       gallery.removeAttribute('tabindex');
       if (lead && lead.parentElement !== layout) layout.prepend(lead);
@@ -24,6 +25,11 @@
       const source = button.querySelector('img');
       largeImage.src = source.currentSrc || source.src;
       largeImage.alt = source.alt;
+      const media = dialog.querySelector('.case-lightbox-media');
+      if (media) {
+        media.classList.toggle('is-slide', Boolean(button.dataset.imageCrop));
+        media.classList.toggle('is-after', button.dataset.imageCrop === 'after');
+      }
       dialog.querySelector('h2').textContent = button.dataset.imageTitle;
       dialog.showModal();
       dialog.scrollTop = 0;

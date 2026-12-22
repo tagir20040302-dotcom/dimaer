@@ -289,6 +289,10 @@ h1 {
   padding-top: 30px;
 }
 
+.case-grid-graphics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.case-media .case-image { height: 100%; }
+.case-media.graphic-card-slide .case-image { max-width: none; width: 202.15%; left: -102.15%; }
+
 a.case-card {
   color: inherit;
   text-decoration: none;
@@ -607,7 +611,7 @@ a.case-card:focus-visible .case-image {
 
 @media (max-width: 900px) {
   :root {
-    --page-width: 600px;
+    --page-width: min(600px, calc(100vw - 40px));
     --content-width: 600px;
     --card-width: calc((100% - 20px) / 2);
   }
@@ -690,7 +694,7 @@ a.case-card:focus-visible .case-image {
 
   .contacts {
     display: grid;
-    grid-template-columns: 275px 305px;
+    grid-template-columns: minmax(0, 275fr) minmax(0, 305fr);
   }
 
   .contact-panel {
