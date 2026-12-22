@@ -4,6 +4,7 @@ const {chromium} = require('playwright');
 
 const baseURL = process.env.BASE_URL || 'http://127.0.0.1:4173';
 const routes = ['index.html', 'cases/presentation-redesign.html', 'cases/architecture-presentations.html', 'cases/daily-ui.html', 'cases/tetyushi.html'];
+const webCases = ['fluento', 'habrix', 'lt-project-group', 'the-fifth-form', 'green', 'paypulse'].map(slug => `cases/${slug}.html`);
 let browser;
 
 (async () => {
@@ -57,12 +58,37 @@ let browser;
         assert.equal(await page.locator('#graphics-cases .case-card').count(), 4);
         const order = await page.evaluate(() => [...document.querySelector('.page-shell').children].map(el => el.id || el.className));
         assert.ok(order.indexOf('graphics-cases') > order.indexOf('cases'));
-        assert.ok(order.indexOf('graphics-cases') < order.indexOf('about'));
+        assert.ok(order.indexOf('about') > order.indexOf('hero'));
+        assert.ok(order.indexOf('about') < order.indexOf('cases'));
       }
       if (process.env.SCREENSHOT_DIR && [390, 768, 1440, 1920].includes(width)) {
         await page.screenshot({path: `${process.env.SCREENSHOT_DIR}/${route.replaceAll('/', '-')}-${width}.png`, fullPage: true});
       }
       reports.push({width, route, result: 'PASS'});
+    }
+  }
+
+  for (const width of [320, 390, 520, 521, 560, 768, 900, 901, 1024, 1440, 1920]) {
+    await page.setViewportSize({width, height: 900});
+    for (const route of [...webCases, ...routes.slice(1)]) {
+      await page.goto(`${baseURL}/${route}`, {waitUntil: 'domcontentloaded'});
+      const header = page.locator('.case-header');
+      const back = header.locator('.case-lead a');
+      const cover = header.locator('.case-cover, .graphic-cover');
+      const actions = header.locator('.case-navigation');
+      const label = `${route} at ${width}`;
+      assert.equal(await back.getAttribute('href'), '../index.html', label);
+      assert.ok(await back.isVisible() && await cover.isVisible(), label);
+      const [backBox, coverBox, actionsBox] = await Promise.all([back.boundingBox(), cover.boundingBox(), actions.boundingBox()]);
+      assert.ok(backBox.x + backBox.width < coverBox.x, `${label}: cover clears back button`);
+      assert.ok(coverBox.x + coverBox.width <= actionsBox.x, `${label}: cover clears right actions`);
+      assert.equal(backBox.y, actionsBox.y, `${label}: actions and back align`);
+      const heading = await header.locator('h1').evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return [...range.getClientRects()].map(({right, top}) => ({right, top}));
+      });
+      assert.ok(heading.every(rect => rect.right <= (rect.top < actionsBox.y + actionsBox.height ? actionsBox.x : width)), `${label}: heading clears right actions`);
     }
   }
 
