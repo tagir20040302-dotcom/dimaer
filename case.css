@@ -116,6 +116,7 @@
 .case-panel { min-width: 0; padding: 20px; background: var(--panel); border-radius: 6px; }
 .case-panel h2 { font-size: 16px; line-height: 1.35; font-weight: 500; text-transform: uppercase; margin-bottom: 16px; }
 .case-panel p, .case-panel li { font-size: 18px; line-height: 1.45; }
+.case-panel > p, .case-panel > ul:not(.case-palette) > li { text-align: justify; text-align-last: start; }
 .case-panel p + p { margin-top: 20px; }
 .case-panel ul { list-style: none; padding: 0; margin: 0; }
 .case-panel li + li { margin-top: 5px; }

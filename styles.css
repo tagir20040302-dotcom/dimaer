@@ -147,6 +147,8 @@ h1 {
   color: white;
   font-size: 16px;
   overflow-wrap: break-word;
+  text-align: justify;
+  text-align-last: start;
 }
 
 .about {
@@ -206,6 +208,8 @@ h1 {
 .panel-stack {
   gap: 30px;
 }
+
+.about .panel p { text-align: justify; text-align-last: start; }
 
 .job {
   display: flex;

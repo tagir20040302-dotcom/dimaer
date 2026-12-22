@@ -42,6 +42,17 @@ let browser;
       assert.deepEqual(state.broken, [], `${route} at ${width}: broken assets`);
       assert.deepEqual(state.overflow, [], `${route} at ${width}: overflowing text`);
       assert.ok(state.scrollWidth <= width + 1, `${route} at ${width}: page overflow`);
+      if (route === 'cases/architecture-presentations.html') {
+        const layout = await page.evaluate(() => {
+          const selectors = ['.case-heading > p', '.architecture-work p', '.architecture-caption p', '.architecture-plan-caption p', '.architecture-notes > p'];
+          return selectors.map(selector => {
+            const element = document.querySelector(selector);
+            return [element.getBoundingClientRect().width, getComputedStyle(element).textAlign];
+          });
+        });
+        assert.ok(layout.slice(1).every(([, alignment]) => alignment === 'justify'));
+        if (width === 1920) assert.deepEqual(layout.map(([size]) => size), [656, 890, 455, 455, 455]);
+      }
       if (route === 'index.html') {
         assert.equal(await page.locator('#graphics-cases .case-card').count(), 4);
         const order = await page.evaluate(() => [...document.querySelector('.page-shell').children].map(el => el.id || el.className));
@@ -67,6 +78,17 @@ let browser;
   }
 
   const videoDays = await page.locator('[data-daily-item][data-video]').evaluateAll(cards => cards.map(card => card.dataset.day));
+  const checkFullImage = async day => {
+    const preview = page.locator(`[data-daily-item][data-day="${day}"] .daily-art img:not([alt=""])`);
+    const expected = await preview.getAttribute('data-full-image');
+    if (!expected) return;
+    const actual = await page.locator('.daily-viewer .case-lightbox-image').evaluate(async img => {
+      await img.decode();
+      return {url: img.currentSrc, width: img.naturalWidth};
+    });
+    assert.ok(actual.url.endsWith(expected.replace(/^\.\.\//, '/')));
+    assert.ok(actual.width > Number(await preview.getAttribute('width')));
+  };
   for (const day of videoDays) {
     await page.locator(`[data-daily-item][data-day="${day}"]`).click();
     await page.waitForFunction(() => {
@@ -75,13 +97,25 @@ let browser;
     }, null, {timeout: 15000});
     await page.locator('[data-media-mode="image"]').click();
     assert.equal(await page.locator('.daily-viewer video').isVisible(), false);
-    assert.equal(await page.locator('.daily-viewer .case-lightbox-image').isVisible(), true);
+    await checkFullImage(day);
+    await page.locator('.daily-viewer .case-lightbox-image').waitFor({state: 'visible'});
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.daily-viewer').evaluate(el => el.open), false);
-    assert.equal(await page.locator('.daily-viewer video').evaluate(el => el.paused && !el.getAttribute('src')), true);
+    await page.waitForFunction(() => {
+      const video = document.querySelector('.daily-viewer video');
+      return video.paused && !video.getAttribute('src');
+    });
+  }
+
+  const imageDays = await page.locator('[data-daily-item]:not([data-video])').evaluateAll(cards => cards.filter(card => card.querySelector('[data-full-image]')).map(card => card.dataset.day));
+  for (const day of imageDays) {
+    await page.locator(`[data-daily-item][data-day="${day}"]`).click();
+    await checkFullImage(day);
+    await page.keyboard.press('Escape');
   }
 
   await page.locator('[data-daily-item][data-day="5"]').click();
+  await checkFullImage(5);
   assert.equal(await page.locator('.daily-media-modes').isVisible(), false);
   await page.locator('[data-daily-next]').click();
   assert.match(await page.locator('#case-image-title').textContent(), /DAY 06/);

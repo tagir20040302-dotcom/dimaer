@@ -31,6 +31,7 @@
 
   const setMode = mode => {
     const showVideo = mode === 'video' && Boolean(currentCard.dataset.video);
+    const preview = currentCard.querySelector('.daily-art img');
     modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mediaMode === (showVideo ? 'video' : 'image'))));
     image.hidden = showVideo;
     video.hidden = !showVideo;
@@ -38,7 +39,7 @@
     error.textContent = '';
     if (showVideo) {
       video.src = currentCard.dataset.video;
-      video.poster = image.src;
+      video.poster = preview.src;
       video.setAttribute('aria-label', `${currentCard.dataset.title} — анимация`);
       const source = video.src;
       video.play().catch(playError => {
@@ -48,15 +49,14 @@
       });
     } else {
       stopVideo();
+      image.src = preview.dataset.fullImage || preview.currentSrc || preview.src;
+      image.alt = preview.alt;
     }
   };
 
   const openCard = card => {
     stopVideo();
     currentCard = card;
-    const source = card.querySelector('.daily-art img');
-    image.src = source.currentSrc || source.src;
-    image.alt = source.alt;
     dialog.querySelector('h2').textContent = `DAY ${card.dataset.day.padStart(2, '0')} · ${card.dataset.title}`;
     mediaModes.hidden = !card.dataset.video;
     const index = visibleCards.indexOf(card);
